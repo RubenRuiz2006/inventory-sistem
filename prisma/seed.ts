@@ -1,9 +1,18 @@
 import { PrismaClient } from '@prisma/client'
+import { PrismaNeon } from '@prisma/adapter-neon'
+import { neonConfig, Pool } from '@neondatabase/serverless'
+import * as dotenv from 'dotenv'
+import ws from 'ws'
 
-const prisma = new PrismaClient()
+dotenv.config()
+
+neonConfig.webSocketConstructor = ws
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+const adapter = new PrismaNeon(pool)
+const prisma = new PrismaClient({ adapter })
 
 async function main() {
-  // Categorías
   const electronica = await prisma.category.upsert({
     where: { name: 'Electrónica' },
     update: {},
@@ -31,7 +40,6 @@ async function main() {
     },
   })
 
-  // Productos
   await prisma.product.createMany({
     skipDuplicates: true,
     data: [
